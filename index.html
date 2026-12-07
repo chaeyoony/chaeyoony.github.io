@@ -676,7 +676,7 @@
   
   <div class="hero-inner">
 
-    <div>
+    <div id="hero-text">
       <h1>안녕하세요,<br /><span>김채윤</span>입니다.</h1>
       <p class="hero-sub">데이터사이언티스트로 성장 중 · 사회이슈 데이터 분석</p>
       <div class="hero-badges">
@@ -1253,10 +1253,24 @@ function renderPublications(pubs, pubSections) {
   document.getElementById('modals-container').innerHTML += modalsHtml;
 }
 
+/* ─ HERO (Supabase site_hero 가 있으면 정적 문구를 덮어씀) ─ */
+function renderHero(h) {
+  if (!h) return;
+  const esc = x => String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const color = c => ['blue','green','purple','orange'].includes(c) ? c : 'blue';
+  const badges = (h.badges||[]).map(b=>`<span class="badge badge-${color(b.color)}">${esc(b.text)}</span>`).join('');
+  const paras  = (h.quote_paragraphs||[]).map(t=>`<p>${esc(t)}</p>`).join('');
+  document.getElementById('hero-text').innerHTML = `
+      <h1>안녕하세요,<br /><span>${esc(h.name)}</span>입니다.</h1>
+      <p class="hero-sub">${esc(h.subtitle)}</p>
+      <div class="hero-badges">${badges}</div>
+      <div class="hero-quote"><strong>${esc(h.quote_title)}</strong>${paras}</div>`;
+}
+
 /* ─ MAIN LOAD ─ */
 async function loadPortfolioData() {
   try {
-    const [careers, careerItems, skills, tools, certs, edus, projects, projTags, projSecs, projImgs, projLinks, pubs, pubSecs, trainings] = await Promise.all([
+    const [careers, careerItems, skills, tools, certs, edus, projects, projTags, projSecs, projImgs, projLinks, pubs, pubSecs, trainings, heroRows] = await Promise.all([
       sbGet('careers','?order=sort_order'),
       sbGet('career_items','?order=sort_order'),
       sbGet('skills','?order=sort_order'),
@@ -1271,7 +1285,9 @@ async function loadPortfolioData() {
       sbGet('publications','?order=sort_order'),
       sbGet('publication_sections','?order=sort_order'),
       sbGet('trainings','?order=sort_order').catch(()=>[]),
+      sbGet('site_hero','?id=eq.1').catch(()=>[]),
     ]);
+    renderHero(heroRows && heroRows[0]);
     renderCareer(careers, careerItems);
     renderSkills(skills, tools, certs);
     renderEducation(edus, trainings);
