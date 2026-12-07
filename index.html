@@ -207,6 +207,33 @@
     .edu-school { font-weight: 700; font-size: 1rem; }
     .edu-major { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.2rem; }
     .edu-detail { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem; }
+    .edu-sub-title {
+      font-size: 0.8rem; font-weight: 800; color: var(--primary); letter-spacing: 0.04em;
+      margin: 2.2rem 0 1.1rem; display: flex; align-items: center; gap: 0.6rem;
+    }
+    .edu-sub-title:first-child { margin-top: 0; }
+    .edu-sub-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .tl { position: relative; padding-left: 1.4rem; border-left: 2px solid var(--border); margin-left: 0.5rem; }
+    .tl-item {
+      position: relative; background: var(--white); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 0.8rem; transition: box-shadow .2s, transform .2s;
+    }
+    .tl-item:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); transform: translateX(3px); }
+    .tl-item::before {
+      content: ""; position: absolute; left: calc(-1.4rem - 7px); top: 1.35rem;
+      width: 12px; height: 12px; border-radius: 50%; background: var(--primary); border: 3px solid var(--bg);
+    }
+    .tl-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; flex-wrap: wrap; }
+    .tl-name { font-weight: 700; }
+    .tl-period {
+      font-size: 0.78rem; font-weight: 700; color: var(--primary); background: var(--primary-light);
+      padding: 1px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .tl-org { font-size: 0.85rem; color: var(--text-muted); }
+    .tl-detail { font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem; }
+    .tl-chips { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.55rem; }
+    .tl-chip { font-size: 0.72rem; font-weight: 600; background: var(--tag-blue); color: var(--tag-blue-text); border-radius: 999px; padding: 1px 9px; }
+    .tl-badge { font-size: 0.7rem; font-weight: 700; background: var(--tag-green); color: var(--tag-green-text); border-radius: 6px; padding: 0 7px; margin-left: 0.4rem; }
 
     /* PROJECTS */
     .projects-year { font-size: 1rem; font-weight: 700; color: var(--text-muted); margin: 1.6rem 0 0.9rem; }
@@ -675,7 +702,7 @@
 
 <!-- EDUCATION -->
 <section id="education">
-  <div class="section-inner"><div class="section-title">🎓 학력</div>
+  <div class="section-inner"><div class="section-title">🎓 학력 · 교육</div>
     <div id="education-content"><p style="color:#94a3b8;text-align:center;padding:2rem 0">불러오는 중...</p></div>
   </div>
 </section>
@@ -1001,8 +1028,8 @@ function renderSkills(skills, tools, certs) {
 }
 
 /* ─ EDUCATION ─ */
-function renderEducation(edus) {
-  const html = edus.sort((a,b)=>a.sort_order-b.sort_order).map(e=>`
+function renderEducation(edus, trainings) {
+  const schoolHtml = edus.sort((a,b)=>a.sort_order-b.sort_order).map(e=>`
     <div class="edu-block">
       <div class="edu-icon">${e.icon||'🏫'}</div>
       <div>
@@ -1011,7 +1038,36 @@ function renderEducation(edus) {
         ${e.detail?`<div class="edu-detail">${e.detail}</div>`:''}
       </div>
     </div>`).join('');
-  document.getElementById('education-content').innerHTML = html;
+
+  const trList = (trainings||[]).slice().sort((a,b)=>a.sort_order-b.sort_order);
+  if (!trList.length) {
+    document.getElementById('education-content').innerHTML = schoolHtml;
+    return;
+  }
+  const esc = x => String(x||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const trHtml = trList.map(t=>{
+    const a = t.start_ym||'', b = t.end_ym||'';
+    let period = a ? `${a} – ${b||'진행 중'}` : b;
+    if (t.duration) period += (period?' · ':'') + t.duration;
+    const chips = String(t.tags||'').split(',').map(x=>x.trim()).filter(Boolean)
+      .map(x=>`<span class="tl-chip">${esc(x)}</span>`).join('');
+    return `
+      <div class="tl-item">
+        <div class="tl-top">
+          <div><span class="tl-name">${esc(t.name)}</span>${t.status?`<span class="tl-badge">${esc(t.status)}</span>`:''}</div>
+          ${period?`<span class="tl-period">${esc(period)}</span>`:''}
+        </div>
+        ${t.org?`<div class="tl-org">${esc(t.org)}</div>`:''}
+        ${t.detail?`<div class="tl-detail">${esc(t.detail)}</div>`:''}
+        ${chips?`<div class="tl-chips">${chips}</div>`:''}
+      </div>`;
+  }).join('');
+
+  document.getElementById('education-content').innerHTML = `
+    <div class="edu-sub-title">학력</div>
+    ${schoolHtml}
+    <div class="edu-sub-title">교육 · 훈련</div>
+    <div class="tl">${trHtml}</div>`;
 }
 
 /* ─ PROJECTS ─ */
@@ -1157,7 +1213,7 @@ function renderPublications(pubs, pubSections) {
 /* ─ MAIN LOAD ─ */
 async function loadPortfolioData() {
   try {
-    const [careers, careerItems, skills, tools, certs, edus, projects, projTags, projSecs, projImgs, projLinks, pubs, pubSecs] = await Promise.all([
+    const [careers, careerItems, skills, tools, certs, edus, projects, projTags, projSecs, projImgs, projLinks, pubs, pubSecs, trainings] = await Promise.all([
       sbGet('careers','?order=sort_order'),
       sbGet('career_items','?order=sort_order'),
       sbGet('skills','?order=sort_order'),
@@ -1171,10 +1227,11 @@ async function loadPortfolioData() {
       sbGet('project_links',''),
       sbGet('publications','?order=sort_order'),
       sbGet('publication_sections','?order=sort_order'),
+      sbGet('trainings','?order=sort_order').catch(()=>[]),
     ]);
     renderCareer(careers, careerItems);
     renderSkills(skills, tools, certs);
-    renderEducation(edus);
+    renderEducation(edus, trainings);
     renderProjects(projects, projTags, projSecs, projImgs, projLinks);
     renderPublications(pubs, pubSecs);
   } catch(e) {
