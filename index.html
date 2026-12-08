@@ -252,6 +252,8 @@
     }
     .tl-org { font-size: 0.85rem; color: var(--text-muted); }
     .tl-detail { font-size: 0.84rem; color: var(--text-muted); margin-top: 0.35rem; }
+    .tl-detail a { color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    .tl-detail a:hover { opacity: 0.75; }
     .tl-chips { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.55rem; }
     .tl-chip { font-size: 0.72rem; font-weight: 600; background: var(--tag-blue); color: var(--tag-blue-text); border-radius: 999px; padding: 1px 9px; }
     .tl-badge { font-size: 0.7rem; font-weight: 700; background: var(--tag-green); color: var(--tag-green-text); border-radius: 6px; padding: 0 7px; margin-left: 0.4rem; }
@@ -1082,6 +1084,10 @@ function renderEducation(edus, trainings) {
       </div>
     </div>`).join('');
 
+  // 한 줄 설명 안의 [표시글자](https://주소) → 새 탭으로 열리는 링크 (http/https 만 허용)
+  const linkify = txt => String(txt||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, label, url) =>
+      `<a href="${url.replace(/"/g,'%22').replace(/'/g,'%27')}" target="_blank" rel="noopener noreferrer">${label}</a>`);
   const trList = (trainings||[]).slice().sort((a,b)=>a.sort_order-b.sort_order);
   if (!trList.length) {
     document.getElementById('education-content').innerHTML = schoolHtml;
@@ -1101,7 +1107,7 @@ function renderEducation(edus, trainings) {
           ${period?`<span class="tl-period">${esc(period)}</span>`:''}
         </div>
         ${t.org?`<div class="tl-org">${esc(t.org)}</div>`:''}
-        ${t.detail?`<div class="tl-detail">${esc(t.detail)}</div>`:''}
+        ${t.detail?`<div class="tl-detail">${linkify(t.detail)}</div>`:''}
         ${chips?`<div class="tl-chips">${chips}</div>`:''}
       </div>`;
   }).join('');
