@@ -246,6 +246,7 @@
     }
     .tl-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; flex-wrap: wrap; }
     .tl-name { font-weight: 700; }
+    .tl-icon { margin-right: 0.4rem; font-size: 1.05rem; }
     .tl-period {
       font-size: 0.78rem; font-weight: 700; color: var(--primary); background: var(--primary-light);
       padding: 1px 10px; border-radius: 999px; white-space: nowrap;
@@ -1103,7 +1104,7 @@ function renderEducation(edus, trainings) {
     return `
       <div class="tl-item">
         <div class="tl-top">
-          <div><span class="tl-name">${esc(t.name)}</span>${t.status?`<span class="tl-badge">${esc(t.status)}</span>`:''}</div>
+          <div>${t.icon?`<span class="tl-icon">${esc(t.icon)}</span>`:''}<span class="tl-name">${esc(t.name)}</span>${t.status?`<span class="tl-badge">${esc(t.status)}</span>`:''}</div>
           ${period?`<span class="tl-period">${esc(period)}</span>`:''}
         </div>
         ${t.org?`<div class="tl-org">${esc(t.org)}</div>`:''}
